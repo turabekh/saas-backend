@@ -7,8 +7,15 @@ from app.core.config import settings
 from app.core.database import init_db
 from app.core.redis import init_redis, close_redis
 from app.core.rate_limit import limiter
-from app.middleware import TenantMiddleware
-from app.api import auth_router, websocket_router, tenants_router, permissions_router, roles_router
+from app.middleware import TenantMiddleware, AuditMiddleware
+from app.api import (
+    auth_router,
+    websocket_router,
+    tenants_router,
+    permissions_router,
+    roles_router,
+    audit_router,
+)
 
 
 @asynccontextmanager
@@ -36,6 +43,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.add_middleware(AuditMiddleware)
 app.add_middleware(TenantMiddleware)
 
 app.include_router(auth_router)
@@ -43,6 +51,7 @@ app.include_router(websocket_router)
 app.include_router(tenants_router)
 app.include_router(permissions_router)
 app.include_router(roles_router)
+app.include_router(audit_router)
 
 
 @app.get("/")

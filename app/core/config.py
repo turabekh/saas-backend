@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     ENVIRONMENT: str = "development"
     TESTING: bool = False
+    ENABLE_AUDIT: bool = True
 
     DATABASE_URL: str
     DATABASE_ECHO: bool = False

@@ -50,7 +50,7 @@ seed:
 	docker-compose exec api python -m scripts.seed
 
 test:
-	docker-compose exec -e TESTING=True api pytest
+	docker-compose exec -e TESTING=True -e ENABLE_AUDIT=False api pytest
 
 clean:
 	docker-compose down -v
