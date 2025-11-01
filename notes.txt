@@ -3,3 +3,40 @@ make migrate
 
 
 docker-compose exec redis redis-cli FLUSHALL  -> clear redis
+
+
+
+
+
+Nice to Have Features:
+4. Search Functionality
+
+Elasticsearch/OpenSearch integration
+Full-text search across tenant data
+Faceted search, filters
+
+5. Notification System
+
+In-app notifications
+Real-time notifications via WebSocket
+Email/SMS/Push notification dispatch
+Notification preferences per user
+
+6. API Analytics
+
+Track API usage per tenant
+Request/response logging
+Performance metrics
+Billing based on usage
+
+7. Webhook System
+
+Let tenants register webhooks
+Event-driven notifications
+Retry logic, delivery tracking
+
+8. Multi-language Support (i18n)
+
+Internationalization
+Tenant-specific locales
+Translation management

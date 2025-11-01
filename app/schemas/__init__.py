@@ -2,7 +2,14 @@ from .auth import UserRegister, UserLogin, Token, TokenData, TenantSwitch
 from .user import UserCreate, UserUpdate, UserResponse, UserWithTenants
 from .tenant import TenantCreate, TenantUpdate, TenantResponse
 from .role import RoleCreate, RoleUpdate, RoleResponse, RoleWithPermissions
-from .permission import PermissionCreate, PermissionResponse
+from .permission import (
+    PermissionCreate,
+    PermissionResponse,
+    ResourcePermissionGrant,
+    ResourcePermissionRevoke,
+    ResourcePermissionCheck,
+    PermissionContextResponse,
+)
 from .audit import AuditLogResponse
 from .invitation import InvitationCreate, InvitationResponse, InvitationAccept
 from .file import FileUploadResponse, FileListResponse
@@ -26,6 +33,10 @@ __all__ = [
     "RoleWithPermissions",
     "PermissionCreate",
     "PermissionResponse",
+    "ResourcePermissionGrant",
+    "ResourcePermissionRevoke",
+    "ResourcePermissionCheck",
+    "PermissionContextResponse",
     "AuditLogResponse",
     "InvitationCreate",
     "InvitationResponse",

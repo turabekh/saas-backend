@@ -10,6 +10,7 @@ from .user_tenant_role import UserTenantRole
 from .audit_log import AuditLog
 from .invitation import Invitation
 from .file import File
+from .permission_context import PermissionContext
 
 __all__ = [
     "BaseModel",
@@ -25,4 +26,5 @@ __all__ = [
     "AuditLog",
     "Invitation",
     "File",
+    "PermissionContext",
 ]
