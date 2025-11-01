@@ -5,7 +5,7 @@ from typing import List
 from uuid import UUID
 from datetime import datetime, timedelta
 import secrets
-from app.models import Invitation, User, UserTenant, UserTenantRole
+from app.models import Invitation, User, UserTenant, UserTenantRole, Tenant, Role
 from app.schemas import InvitationCreate, InvitationAccept
 from app.core.security import get_password_hash
 
@@ -72,6 +72,32 @@ class InvitationService:
         await self.session.commit()
         await self.session.refresh(invitation)
 
+        result = await self.session.execute(select(Tenant).where(Tenant.id == tenant_id))
+        tenant = result.scalar_one()
+
+        result = await self.session.execute(select(User).where(User.id == invited_by))
+        inviter = result.scalar_one()
+
+        role_name = None
+        if invitation_data.role_id:
+            result = await self.session.execute(
+                select(Role).where(Role.id == invitation_data.role_id)
+            )
+            role = result.scalar_one_or_none()
+            if role:
+                role_name = role.name
+
+        # Lazy import to avoid circular dependency
+        from app.celery.tasks import send_invitation_email_task
+
+        send_invitation_email_task.delay(
+            to_email=invitation.email,
+            tenant_name=tenant.name,
+            invited_by=inviter.username,
+            invitation_token=invitation.token,
+            role_name=role_name,
+        )
+
         return invitation
 
     async def get_invitation_by_token(self, token: str) -> Invitation:
@@ -98,7 +124,9 @@ class InvitationService:
         result = await self.session.execute(select(User).where(User.email == invitation.email))
         user = result.scalar_one_or_none()
 
+        is_new_user = False
         if not user:
+            is_new_user = True
             user = User(
                 email=invitation.email,
                 username=accept_data.username,
@@ -149,6 +177,21 @@ class InvitationService:
 
         await self.session.commit()
         await self.session.refresh(user)
+
+        if is_new_user:
+            result = await self.session.execute(
+                select(Tenant).where(Tenant.id == invitation.tenant_id)
+            )
+            tenant = result.scalar_one()
+
+            # Lazy import to avoid circular dependency
+            from app.celery.tasks import send_welcome_email_task
+
+            send_welcome_email_task.delay(
+                to_email=user.email,
+                username=user.username,
+                tenant_name=tenant.name,
+            )
 
         return user
 

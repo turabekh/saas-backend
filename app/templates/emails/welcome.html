@@ -1,0 +1,21 @@
+{% extends "base.html" %} {% block content %}
+<h2>Welcome to {{ app_name }}! 🎉</h2>
+
+<p>Hi {{ username }},</p>
+
+<p>Thank you for joining <strong>{{ tenant_name }}</strong>!</p>
+
+<p>We're excited to have you on board. Here's what you can do next:</p>
+
+<ul>
+  <li>Complete your profile</li>
+  <li>Explore the dashboard</li>
+  <li>Invite team members</li>
+</ul>
+
+<a href="{{ dashboard_url }}" class="button">Go to Dashboard</a>
+
+<p>If you have any questions, feel free to reach out to our support team.</p>
+
+<p>Best regards,<br />The {{ app_name }} Team</p>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %} {% block content %}
+<h2>You've been invited!</h2>
+
+<p>Hello,</p>
+
+<p>
+  <strong>{{ invited_by }}</strong> has invited you to join
+  <strong>{{ tenant_name }}</strong> on {{ app_name }}.
+</p>
+
+{% if role_name %}
+<p>You've been assigned the role: <strong>{{ role_name }}</strong></p>
+{% endif %}
+
+<p>Click the button below to accept the invitation and create your account:</p>
+
+<a href="{{ invitation_url }}" class="button">Accept Invitation</a>
+
+<p>Or copy and paste this link into your browser:</p>
+<p style="word-break: break-all; color: #4f46e5">{{ invitation_url }}</p>
+
+<p>This invitation will expire in 7 days.</p>
+
+<p>
+  If you weren't expecting this invitation, you can safely ignore this email.
+</p>
+{% endblock %}

@@ -41,3 +41,7 @@ isort
 
 prometheus-client
 slowapi
+
+aiosmtplib
+email-validator
+jinja2

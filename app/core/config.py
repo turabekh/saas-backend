@@ -24,6 +24,23 @@ class Settings(BaseSettings):
 
     ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:8000"
 
+    EMAIL_PROVIDER: str = "smtp"
+    EMAIL_FROM: str = "noreply@example.com"
+    EMAIL_FROM_NAME: str = "MultiTenant API"
+
+    SMTP_HOST: str = "localhost"
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_TLS: bool = True
+
+    SENDGRID_API_KEY: str = ""
+    AWS_SES_REGION: str = "us-east-1"
+    AWS_ACCESS_KEY_ID: str = ""
+    AWS_SECRET_ACCESS_KEY: str = ""
+
+    FRONTEND_URL: str = "http://localhost:3000"
+
     @property
     def cors_origins(self) -> List[str]:
         return [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",")]
