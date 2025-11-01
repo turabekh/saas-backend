@@ -1,5 +1,6 @@
 import pytest
 import pytest_asyncio
+import os
 from typing import AsyncGenerator
 from httpx import AsyncClient, ASGITransport
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
@@ -8,6 +9,8 @@ from sqlmodel import SQLModel
 from app.main import app
 from app.core.database import get_session
 
+
+os.environ["TESTING"] = "True"
 
 TEST_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@db:5432/multitenant_test"
 

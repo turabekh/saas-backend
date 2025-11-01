@@ -40,3 +40,4 @@ mypy
 isort
 
 prometheus-client
+slowapi

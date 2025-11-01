@@ -1,2 +1,5 @@
 make migration message="initial_schema"
 make migrate 
+
+
+docker-compose exec redis redis-cli FLUSHALL  -> clear redis

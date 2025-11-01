@@ -15,6 +15,7 @@ from .dependencies import (
 )
 from .redis import init_redis, close_redis, get_redis
 from .permissions import require_permissions
+from .rate_limit import limiter
 
 __all__ = [
     "settings",
@@ -34,4 +35,5 @@ __all__ = [
     "close_redis",
     "get_redis",
     "require_permissions",
+    "limiter",
 ]

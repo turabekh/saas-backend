@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 from uuid import UUID
 from app.core.database import get_session
 from app.core.dependencies import get_current_user
+from app.core.rate_limit import limiter
 from app.schemas import UserRegister, UserLogin, Token, TenantSwitch, UserResponse
 from app.services import AuthService
 from app.models import User
@@ -13,7 +14,9 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 @router.post("/register", response_model=UserResponse)
+@limiter.limit("5/hour")
 async def register(
+    request: Request,
     user_data: UserRegister,
     session: AsyncSession = Depends(get_session),
 ):
@@ -23,7 +26,9 @@ async def register(
 
 
 @router.post("/login", response_model=Token)
+@limiter.limit("10/minute")
 async def login(
+    request: Request,
     login_data: UserLogin,
     session: AsyncSession = Depends(get_session),
 ):
@@ -37,7 +42,9 @@ async def login(
 
 
 @router.post("/switch-tenant", response_model=Token)
+@limiter.limit("20/minute")
 async def switch_tenant(
+    request: Request,
     tenant_switch: TenantSwitch,
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
@@ -47,12 +54,15 @@ async def switch_tenant(
 
 
 @router.get("/me", response_model=UserResponse)
-async def get_me(current_user: User = Depends(get_current_user)):
+@limiter.limit("30/minute")
+async def get_me(request: Request, current_user: User = Depends(get_current_user)):
     return current_user
 
 
 @router.get("/my-tenants", response_model=List[UUID])
+@limiter.limit("30/minute")
 async def get_my_tenants(
+    request: Request,
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):

@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "MultiTenant API"
     DEBUG: bool = True
     ENVIRONMENT: str = "development"
+    TESTING: bool = False
 
     DATABASE_URL: str
     DATABASE_ECHO: bool = False
