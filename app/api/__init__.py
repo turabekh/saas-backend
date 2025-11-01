@@ -1,0 +1,13 @@
+from .auth import router as auth_router
+from .websocket import router as websocket_router
+from .tenants import router as tenants_router
+from .permissions import router as permissions_router
+from .roles import router as roles_router
+
+__all__ = [
+    "auth_router",
+    "websocket_router",
+    "tenants_router",
+    "permissions_router",
+    "roles_router",
+]
