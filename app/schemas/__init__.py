@@ -4,6 +4,7 @@ from .tenant import TenantCreate, TenantUpdate, TenantResponse
 from .role import RoleCreate, RoleUpdate, RoleResponse, RoleWithPermissions
 from .permission import PermissionCreate, PermissionResponse
 from .audit import AuditLogResponse
+from .invitation import InvitationCreate, InvitationResponse, InvitationAccept
 
 __all__ = [
     "UserRegister",
@@ -25,4 +26,7 @@ __all__ = [
     "PermissionCreate",
     "PermissionResponse",
     "AuditLogResponse",
+    "InvitationCreate",
+    "InvitationResponse",
+    "InvitationAccept",
 ]

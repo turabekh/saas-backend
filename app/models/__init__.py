@@ -8,6 +8,7 @@ from .role import Role
 from .role_permission import RolePermission
 from .user_tenant_role import UserTenantRole
 from .audit_log import AuditLog
+from .invitation import Invitation
 
 __all__ = [
     "BaseModel",
@@ -21,4 +22,5 @@ __all__ = [
     "RolePermission",
     "UserTenantRole",
     "AuditLog",
+    "Invitation",
 ]

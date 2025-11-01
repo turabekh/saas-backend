@@ -4,6 +4,7 @@ from .tenants import router as tenants_router
 from .permissions import router as permissions_router
 from .roles import router as roles_router
 from .audit import router as audit_router
+from .invitations import router as invitations_router
 
 __all__ = [
     "auth_router",
@@ -12,4 +13,5 @@ __all__ = [
     "permissions_router",
     "roles_router",
     "audit_router",
+    "invitations_router",
 ]

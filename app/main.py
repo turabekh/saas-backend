@@ -15,6 +15,7 @@ from app.api import (
     permissions_router,
     roles_router,
     audit_router,
+    invitations_router,
 )
 
 
@@ -52,6 +53,7 @@ app.include_router(tenants_router)
 app.include_router(permissions_router)
 app.include_router(roles_router)
 app.include_router(audit_router)
+app.include_router(invitations_router)
 
 
 @app.get("/")
