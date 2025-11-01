@@ -1,4 +1,4 @@
-.PHONY: help build up down restart logs shell migrate migration seed test dev prod
+.PHONY: help build up down restart logs shell migrate migration seed test dev prod clean deploy backup
 
 help:
 	@echo "Available commands:"
@@ -15,6 +15,8 @@ help:
 	@echo "  make seed            Seed database with initial data"
 	@echo "  make test            Run tests"
 	@echo "  make clean           Remove all containers and volumes"
+	@echo "  make deploy          Deploy to production"
+	@echo "  make backup          Backup database"
 
 build:
 	docker-compose build
@@ -55,3 +57,13 @@ test:
 clean:
 	docker-compose down -v
 	docker system prune -f
+
+deploy:
+	git pull origin main
+	docker-compose -f docker-compose.yml -f docker-compose.prod.yml pull
+	docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+	docker-compose exec api alembic upgrade head
+
+backup:
+	docker-compose exec db pg_dump -U postgres multitenant_prod > backup_$(shell date +%Y%m%d_%H%M%S).sql
+	@echo "Backup created: backup_$(shell date +%Y%m%d_%H%M%S).sql"
