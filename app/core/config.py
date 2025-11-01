@@ -41,9 +41,25 @@ class Settings(BaseSettings):
 
     FRONTEND_URL: str = "http://localhost:3000"
 
+    STORAGE_PROVIDER: str = "local"
+    STORAGE_LOCAL_PATH: str = "/app/storage"
+
+    AWS_S3_BUCKET: str = ""
+    AWS_S3_REGION: str = "us-east-1"
+    AWS_S3_ENDPOINT_URL: str = ""
+
+    MAX_FILE_SIZE: int = 10485760
+    ALLOWED_FILE_TYPES: str = (
+        "image/jpeg,image/png,image/gif,image/webp,application/pdf,text/plain,application/json"
+    )
+
     @property
     def cors_origins(self) -> List[str]:
         return [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",")]
+
+    @property
+    def allowed_mime_types(self) -> List[str]:
+        return [mime.strip() for mime in self.ALLOWED_FILE_TYPES.split(",")]
 
     class Config:
         env_file = ".env"

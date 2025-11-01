@@ -45,3 +45,7 @@ slowapi
 aiosmtplib
 email-validator
 jinja2
+
+boto3
+python-magic
+pillow

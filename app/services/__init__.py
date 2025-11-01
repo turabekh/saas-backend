@@ -5,6 +5,8 @@ from .role_service import RoleService
 from .audit_service import AuditService
 from .invitation_service import InvitationService
 from .email_service import email_service
+from .storage_service import storage_service
+from .file_service import FileService
 
 __all__ = [
     "AuthService",
@@ -14,4 +16,6 @@ __all__ = [
     "AuditService",
     "InvitationService",
     "email_service",
+    "storage_service",
+    "FileService",
 ]

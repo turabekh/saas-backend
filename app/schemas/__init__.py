@@ -5,6 +5,7 @@ from .role import RoleCreate, RoleUpdate, RoleResponse, RoleWithPermissions
 from .permission import PermissionCreate, PermissionResponse
 from .audit import AuditLogResponse
 from .invitation import InvitationCreate, InvitationResponse, InvitationAccept
+from .file import FileUploadResponse, FileListResponse
 
 __all__ = [
     "UserRegister",
@@ -29,4 +30,6 @@ __all__ = [
     "InvitationCreate",
     "InvitationResponse",
     "InvitationAccept",
+    "FileUploadResponse",
+    "FileListResponse",
 ]
