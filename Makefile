@@ -17,6 +17,7 @@ help:
 	@echo "  make clean           Remove all containers and volumes"
 	@echo "  make deploy          Deploy to production"
 	@echo "  make backup          Backup database"
+	@echo "  make testdb          Start a temporary test database"
 
 build:
 	docker-compose build
@@ -53,6 +54,9 @@ seed:
 
 test:
 	docker-compose exec -e TESTING=True -e ENABLE_AUDIT=False api pytest
+
+testdb:
+	docker-compose exec db psql -U postgres -c "CREATE DATABASE multitenant_test;"
 
 clean:
 	docker-compose down -v

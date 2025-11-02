@@ -11,6 +11,8 @@ from .audit_log import AuditLog
 from .invitation import Invitation
 from .file import File
 from .permission_context import PermissionContext
+from .password_reset import PasswordReset
+
 
 __all__ = [
     "BaseModel",
@@ -27,4 +29,5 @@ __all__ = [
     "Invitation",
     "File",
     "PermissionContext",
+    "PasswordReset",
 ]

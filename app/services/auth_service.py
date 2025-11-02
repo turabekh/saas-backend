@@ -1,8 +1,11 @@
+from app.models.password_reset import PasswordReset
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from fastapi import HTTPException, status
 from typing import Optional, List
 from uuid import UUID
+from datetime import datetime, timedelta
+import secrets
 from app.models import User, UserTenant, Tenant
 from app.schemas import UserRegister, UserLogin, Token
 from app.core.security import (
@@ -120,3 +123,155 @@ class AuthService:
         user = result.scalar_one_or_none()
 
         return await self.create_tokens(user, tenant_id)
+
+    async def request_password_reset(self, email: str) -> PasswordReset:
+        """Request password reset - send email with token"""
+        result = await self.session.execute(select(User).where(User.email == email))
+        user = result.scalar_one_or_none()
+
+        if not user:
+            # Don't reveal if email exists
+            raise HTTPException(
+                status_code=status.HTTP_200_OK,
+                detail="If the email exists, a reset link has been sent",
+            )
+
+        # Generate secure token
+        token = secrets.token_urlsafe(32)
+        expires_at = datetime.utcnow() + timedelta(hours=1)
+
+        # Invalidate old tokens
+        result = await self.session.execute(
+            select(PasswordReset).where(
+                PasswordReset.user_id == user.id, PasswordReset.used == False
+            )
+        )
+        old_tokens = result.scalars().all()
+        for old_token in old_tokens:
+            old_token.used = True
+
+        # Create new reset token
+        reset = PasswordReset(
+            user_id=user.id,
+            token=token,
+            expires_at=expires_at,
+        )
+
+        self.session.add(reset)
+        await self.session.commit()
+        await self.session.refresh(reset)
+
+        # Send email (lazy import to avoid circular dependency)
+        from app.celery.tasks import send_password_reset_email_task
+
+        send_password_reset_email_task.delay(
+            to_email=user.email,
+            username=user.username,
+            reset_token=token,
+        )
+
+        return reset
+
+    async def reset_password(self, token: str, new_password: str) -> User:
+        """Reset password using token"""
+        result = await self.session.execute(
+            select(PasswordReset).where(PasswordReset.token == token)
+        )
+        reset = result.scalar_one_or_none()
+
+        if not reset or not reset.is_valid():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired reset token"
+            )
+
+        # Get user
+        result = await self.session.execute(select(User).where(User.id == reset.user_id))
+        user = result.scalar_one()
+
+        # Update password
+        user.hashed_password = get_password_hash(new_password)
+
+        # Mark token as used
+        reset.used = True
+        reset.used_at = datetime.utcnow()
+
+        await self.session.commit()
+        await self.session.refresh(user)
+
+        return user
+
+    async def change_password(self, user: User, current_password: str, new_password: str) -> User:
+        """Change password (requires current password)"""
+        if not verify_password(current_password, user.hashed_password):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Current password is incorrect"
+            )
+
+        user.hashed_password = get_password_hash(new_password)
+        await self.session.commit()
+        await self.session.refresh(user)
+
+        return user
+
+    async def update_email(self, user: User, new_email: str, password: str) -> User:
+        """Update email (requires password confirmation)"""
+        if not verify_password(password, user.hashed_password):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Password is incorrect"
+            )
+
+        # Check if email already exists
+        result = await self.session.execute(select(User).where(User.email == new_email))
+        if result.scalar_one_or_none():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Email already in use"
+            )
+
+        user.email = new_email
+        await self.session.commit()
+        await self.session.refresh(user)
+
+        return user
+
+    async def update_username(self, user: User, new_username: str) -> User:
+        """Update username"""
+        # Check if username already exists
+        result = await self.session.execute(select(User).where(User.username == new_username))
+        if result.scalar_one_or_none():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Username already taken"
+            )
+
+        user.username = new_username
+        await self.session.commit()
+        await self.session.refresh(user)
+
+        return user
+
+    async def deactivate_user(self, user_id: UUID) -> User:
+        """Deactivate user account"""
+        result = await self.session.execute(select(User).where(User.id == user_id))
+        user = result.scalar_one_or_none()
+
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+        user.is_active = False
+        await self.session.commit()
+        await self.session.refresh(user)
+
+        return user
+
+    async def activate_user(self, user_id: UUID) -> User:
+        """Activate user account"""
+        result = await self.session.execute(select(User).where(User.id == user_id))
+        user = result.scalar_one_or_none()
+
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+        user.is_active = True
+        await self.session.commit()
+        await self.session.refresh(user)
+
+        return user

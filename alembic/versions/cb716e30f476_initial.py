@@ -1,8 +1,8 @@
-"""add_files
+"""initial
 
-Revision ID: 51b377121e89
-Revises: cfbb98b41ed8
-Create Date: 2025-11-01 11:47:04.443678
+Revision ID: cb716e30f476
+Revises: 
+Create Date: 2025-11-02 02:29:33.250231
 
 """
 from alembic import op
@@ -10,8 +10,8 @@ import sqlalchemy as sa
 import sqlmodel
 
 
-revision = '51b377121e89'
-down_revision = 'cfbb98b41ed8'
+revision = 'cb716e30f476'
+down_revision = None
 branch_labels = None
 depends_on = None
 

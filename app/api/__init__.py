@@ -7,6 +7,7 @@ from .audit import router as audit_router
 from .invitations import router as invitations_router
 from .files import router as files_router
 from .advanced_permissions import router as advanced_permissions_router
+from .users import router as users_router
 
 __all__ = [
     "auth_router",
@@ -18,4 +19,5 @@ __all__ = [
     "invitations_router",
     "files_router",
     "advanced_permissions_router",
+    "users_router",
 ]

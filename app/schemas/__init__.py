@@ -1,4 +1,15 @@
-from .auth import UserRegister, UserLogin, Token, TokenData, TenantSwitch
+from .auth import (
+    UserRegister,
+    UserLogin,
+    Token,
+    TokenData,
+    TenantSwitch,
+    PasswordResetRequest,
+    PasswordResetConfirm,
+    PasswordChange,
+    EmailUpdate,
+    UsernameUpdate,
+)
 from .user import UserCreate, UserUpdate, UserResponse, UserWithTenants
 from .tenant import TenantCreate, TenantUpdate, TenantResponse
 from .role import RoleCreate, RoleUpdate, RoleResponse, RoleWithPermissions
@@ -43,4 +54,9 @@ __all__ = [
     "InvitationAccept",
     "FileUploadResponse",
     "FileListResponse",
+    "PasswordResetRequest",
+    "PasswordResetConfirm",
+    "PasswordChange",
+    "EmailUpdate",
+    "UsernameUpdate",
 ]

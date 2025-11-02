@@ -28,3 +28,26 @@ class TokenData(BaseModel):
 
 class TenantSwitch(BaseModel):
     tenant_id: UUID
+
+
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+
+
+class PasswordResetConfirm(BaseModel):
+    token: str
+    new_password: str
+
+
+class PasswordChange(BaseModel):
+    current_password: str
+    new_password: str
+
+
+class EmailUpdate(BaseModel):
+    new_email: EmailStr
+    password: str
+
+
+class UsernameUpdate(BaseModel):
+    new_username: str
