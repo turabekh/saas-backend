@@ -15,6 +15,7 @@ class PermissionService:
         result = await self.session.execute(
             select(Permission).where(Permission.name == permission_data.name)
         )
+
         existing = result.scalar_one_or_none()
 
         if existing:

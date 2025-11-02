@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from typing import Optional, Dict, Any, List
 from uuid import UUID
 from datetime import datetime
@@ -6,12 +6,36 @@ from datetime import datetime
 
 class PermissionCreate(BaseModel):
     name: str
+    resource: str
+    action: str
     description: Optional[str] = None
+
+    @field_validator("resource", "action", mode="before")
+    @classmethod
+    def parse_from_name(cls, v, info):
+        """Auto-parse resource and action from name if not provided"""
+        if v is None and "name" in info.data:
+            name = info.data["name"]
+            if ":" in name:
+                parts = name.split(":")
+                if info.field_name == "resource":
+                    return parts[0].strip()
+                elif info.field_name == "action":
+                    return parts[1].strip() if len(parts) > 1 else "read"
+            elif "." in name:
+                parts = name.split(".")
+                if info.field_name == "resource":
+                    return parts[0].strip()
+                elif info.field_name == "action":
+                    return parts[1].strip() if len(parts) > 1 else "read"
+        return v
 
 
 class PermissionResponse(BaseModel):
     id: UUID
     name: str
+    resource: str
+    action: str
     description: Optional[str]
     created_at: datetime
 
