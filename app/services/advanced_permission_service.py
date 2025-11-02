@@ -1,15 +1,27 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, or_, and_
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, TYPE_CHECKING
 from uuid import UUID
 from datetime import datetime
 import json
 from app.models import PermissionContext, User, Role, Permission, UserTenantRole, RolePermission
+from app.services.base_service import BaseService
+
+if TYPE_CHECKING:
+    from app.services.audit_service import AuditService
+    from app.services.notification_service import NotificationService
 
 
-class AdvancedPermissionService:
-    def __init__(self, session: AsyncSession):
-        self.session = session
+class AdvancedPermissionService(BaseService):
+    """Advanced permission service with ABAC support and dependency injection"""
+
+    def __init__(
+        self,
+        session: AsyncSession,
+        audit_service: Optional["AuditService"] = None,
+        notification_service: Optional["NotificationService"] = None,
+    ):
+        super().__init__(session, audit_service, notification_service)
 
     async def grant_resource_permission(
         self,
@@ -20,8 +32,11 @@ class AdvancedPermissionService:
         resource_id: Optional[str] = None,
         conditions: Optional[Dict[str, Any]] = None,
         expires_at: Optional[datetime] = None,
+        granted_by_user_id: Optional[UUID] = None,
+        ip_address: Optional[str] = None,
     ) -> PermissionContext:
         """Grant a specific permission to a user for a resource"""
+
         perm_context = PermissionContext(
             tenant_id=tenant_id,
             user_id=user_id,
@@ -37,6 +52,40 @@ class AdvancedPermissionService:
         await self.session.commit()
         await self.session.refresh(perm_context)
 
+        # Get user info
+        result = await self.session.execute(select(User).where(User.id == user_id))
+        user = result.scalar_one_or_none()
+
+        # Log audit
+        details = f"Granted '{permission}' permission on {resource_type}"
+        if resource_id:
+            details += f" (ID: {resource_id})"
+        details += f" to user {user.username if user else user_id}"
+        if expires_at:
+            details += f" (expires: {expires_at.isoformat()})"
+
+        await self.log_audit(
+            action="grant_permission",
+            resource_type="permission_context",
+            status="success",
+            tenant_id=tenant_id,
+            user_id=granted_by_user_id,
+            resource_id=str(perm_context.id),
+            details=details,
+            ip_address=ip_address,
+        )
+
+        # Send notification to user
+        if user:
+            await self.send_notification(
+                user_id=user_id,
+                tenant_id=tenant_id,
+                type="permission_granted",
+                title="New Permission Granted",
+                message=f"You have been granted '{permission}' permission on {resource_type}",
+                priority="normal",
+            )
+
         return perm_context
 
     async def revoke_resource_permission(
@@ -46,8 +95,11 @@ class AdvancedPermissionService:
         resource_type: str,
         permission: str,
         resource_id: Optional[str] = None,
+        revoked_by_user_id: Optional[UUID] = None,
+        ip_address: Optional[str] = None,
     ) -> PermissionContext:
         """Revoke a specific permission from a user for a resource"""
+
         perm_context = PermissionContext(
             tenant_id=tenant_id,
             user_id=user_id,
@@ -60,6 +112,38 @@ class AdvancedPermissionService:
         self.session.add(perm_context)
         await self.session.commit()
         await self.session.refresh(perm_context)
+
+        # Get user info
+        result = await self.session.execute(select(User).where(User.id == user_id))
+        user = result.scalar_one_or_none()
+
+        # Log audit
+        details = f"Revoked '{permission}' permission on {resource_type}"
+        if resource_id:
+            details += f" (ID: {resource_id})"
+        details += f" from user {user.username if user else user_id}"
+
+        await self.log_audit(
+            action="revoke_permission",
+            resource_type="permission_context",
+            status="success",
+            tenant_id=tenant_id,
+            user_id=revoked_by_user_id,
+            resource_id=str(perm_context.id),
+            details=details,
+            ip_address=ip_address,
+        )
+
+        # Send notification to user
+        if user:
+            await self.send_notification(
+                user_id=user_id,
+                tenant_id=tenant_id,
+                type="permission_revoked",
+                title="Permission Revoked",
+                message=f"Your '{permission}' permission on {resource_type} has been revoked",
+                priority="high",
+            )
 
         return perm_context
 
@@ -76,6 +160,7 @@ class AdvancedPermissionService:
         Check if user has permission for a specific resource.
         Priority: Explicit deny > Explicit grant > Role-based > Default deny
         """
+
         # Check explicit permissions (grants and denies)
         result = await self.session.execute(
             select(PermissionContext)
@@ -99,6 +184,16 @@ class AdvancedPermissionService:
         # Check for explicit deny first
         for perm_context in perm_contexts:
             if not perm_context.granted:
+                # Log denied access
+                await self.log_audit(
+                    action="check_permission",
+                    resource_type="permission_context",
+                    status="denied",
+                    tenant_id=tenant_id,
+                    user_id=user_id,
+                    details=f"Access denied: {permission} on {resource_type}"
+                    + (f" (ID: {resource_id})" if resource_id else ""),
+                )
                 return False
 
             # Check if permission has expired
@@ -178,6 +273,7 @@ class AdvancedPermissionService:
         resource_id: Optional[str] = None,
     ) -> List[str]:
         """Get all permissions a user has for a specific resource"""
+
         permissions = set()
 
         # Get explicit permissions
@@ -217,14 +313,27 @@ class AdvancedPermissionService:
         for permission in result.scalars().all():
             permissions.add(permission.name)
 
+        # Log audit
+        await self.log_audit(
+            action="list_permissions",
+            resource_type="permission_context",
+            status="success",
+            tenant_id=tenant_id,
+            user_id=user_id,
+            details=f"Retrieved {len(permissions)} permissions for {resource_type}"
+            + (f" (ID: {resource_id})" if resource_id else ""),
+        )
+
         return list(permissions)
 
     async def list_user_resource_permissions(
         self,
         tenant_id: UUID,
         user_id: UUID,
+        requesting_user_id: Optional[UUID] = None,
     ) -> List[PermissionContext]:
         """List all explicit resource permissions for a user"""
+
         result = await self.session.execute(
             select(PermissionContext)
             .where(
@@ -233,5 +342,16 @@ class AdvancedPermissionService:
             )
             .order_by(PermissionContext.created_at.desc())
         )
+        contexts = list(result.scalars().all())
 
-        return list(result.scalars().all())
+        # Log audit
+        await self.log_audit(
+            action="list_user_permissions",
+            resource_type="permission_context",
+            status="success",
+            tenant_id=tenant_id,
+            user_id=requesting_user_id,
+            details=f"Listed {len(contexts)} permission contexts for user {user_id}",
+        )
+
+        return contexts

@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 from uuid import UUID
 from app.core.database import get_session
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_user, get_auth_service
 from app.core.rate_limit import limiter
 from app.schemas import (
     UserRegister,
@@ -24,15 +24,23 @@ from app.models import User
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
+def get_client_ip(request: Request) -> str:
+    """Get client IP from request"""
+    if forwarded := request.headers.get("X-Forwarded-For"):
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
 @router.post("/register", response_model=UserResponse)
 @limiter.limit("5/hour")
 async def register(
     request: Request,
     user_data: UserRegister,
-    session: AsyncSession = Depends(get_session),
+    auth_service: AuthService = Depends(get_auth_service),
 ):
-    auth_service = AuthService(session)
-    user = await auth_service.register_user(user_data)
+    """Register a new user"""
+    ip_address = get_client_ip(request)
+    user = await auth_service.register_user(user_data, ip_address)
     return user
 
 
@@ -41,10 +49,13 @@ async def register(
 async def login(
     request: Request,
     login_data: UserLogin,
-    session: AsyncSession = Depends(get_session),
+    auth_service: AuthService = Depends(get_auth_service),
 ):
-    auth_service = AuthService(session)
-    user = await auth_service.authenticate_user(login_data)
+    """Login and get access token"""
+    ip_address = get_client_ip(request)
+    user_agent = request.headers.get("User-Agent", "unknown")
+
+    user = await auth_service.authenticate_user(login_data, ip_address, user_agent)
     tenant_ids = await auth_service.get_user_tenants(user.id)
 
     tenant_id = tenant_ids[0] if tenant_ids else None
@@ -58,15 +69,17 @@ async def switch_tenant(
     request: Request,
     tenant_switch: TenantSwitch,
     current_user: User = Depends(get_current_user),
-    session: AsyncSession = Depends(get_session),
+    auth_service: AuthService = Depends(get_auth_service),
 ):
-    auth_service = AuthService(session)
-    return await auth_service.switch_tenant(current_user, tenant_switch.tenant_id)
+    """Switch to a different tenant"""
+    ip_address = get_client_ip(request)
+    return await auth_service.switch_tenant(current_user, tenant_switch.tenant_id, ip_address)
 
 
 @router.get("/me", response_model=UserResponse)
 @limiter.limit("30/minute")
 async def get_me(request: Request, current_user: User = Depends(get_current_user)):
+    """Get current user information"""
     return current_user
 
 
@@ -75,9 +88,9 @@ async def get_me(request: Request, current_user: User = Depends(get_current_user
 async def get_my_tenants(
     request: Request,
     current_user: User = Depends(get_current_user),
-    session: AsyncSession = Depends(get_session),
+    auth_service: AuthService = Depends(get_auth_service),
 ):
-    auth_service = AuthService(session)
+    """Get list of tenants the current user belongs to"""
     return await auth_service.get_user_tenants(current_user.id)
 
 
@@ -86,10 +99,11 @@ async def get_my_tenants(
 async def request_password_reset(
     request: Request,
     request_data: PasswordResetRequest,
-    session: AsyncSession = Depends(get_session),
+    auth_service: AuthService = Depends(get_auth_service),
 ):
-    auth_service = AuthService(session)
-    await auth_service.request_password_reset(request_data.email)
+    """Request a password reset link"""
+    ip_address = get_client_ip(request)
+    await auth_service.request_password_reset(request_data.email, ip_address)
     return {"message": "If the email exists, a reset link has been sent"}
 
 
@@ -97,10 +111,11 @@ async def request_password_reset(
 async def confirm_password_reset(
     request: Request,
     reset_data: PasswordResetConfirm,
-    session: AsyncSession = Depends(get_session),
+    auth_service: AuthService = Depends(get_auth_service),
 ):
-    auth_service = AuthService(session)
-    user = await auth_service.reset_password(reset_data.token, reset_data.new_password)
+    """Confirm password reset with token"""
+    ip_address = get_client_ip(request)
+    user = await auth_service.reset_password(reset_data.token, reset_data.new_password, ip_address)
     return user
 
 
@@ -109,11 +124,15 @@ async def change_password(
     request: Request,
     password_data: PasswordChange,
     current_user: User = Depends(get_current_user),
-    session: AsyncSession = Depends(get_session),
+    auth_service: AuthService = Depends(get_auth_service),
 ):
-    auth_service = AuthService(session)
+    """Change password (requires current password)"""
+    ip_address = get_client_ip(request)
     user = await auth_service.change_password(
-        current_user, password_data.current_password, password_data.new_password
+        current_user,
+        password_data.current_password,
+        password_data.new_password,
+        ip_address,
     )
     return user
 
@@ -123,10 +142,16 @@ async def update_email(
     request: Request,
     email_data: EmailUpdate,
     current_user: User = Depends(get_current_user),
-    session: AsyncSession = Depends(get_session),
+    auth_service: AuthService = Depends(get_auth_service),
 ):
-    auth_service = AuthService(session)
-    user = await auth_service.update_email(current_user, email_data.new_email, email_data.password)
+    """Update email address"""
+    ip_address = get_client_ip(request)
+    user = await auth_service.update_email(
+        current_user,
+        email_data.new_email,
+        email_data.password,
+        ip_address,
+    )
     return user
 
 
@@ -135,8 +160,9 @@ async def update_username(
     request: Request,
     username_data: UsernameUpdate,
     current_user: User = Depends(get_current_user),
-    session: AsyncSession = Depends(get_session),
+    auth_service: AuthService = Depends(get_auth_service),
 ):
-    auth_service = AuthService(session)
-    user = await auth_service.update_username(current_user, username_data.new_username)
+    """Update username"""
+    ip_address = get_client_ip(request)
+    user = await auth_service.update_username(current_user, username_data.new_username, ip_address)
     return user

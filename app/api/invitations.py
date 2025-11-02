@@ -3,8 +3,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 from uuid import UUID
 from app.core.database import get_session
-from app.core.dependencies import get_current_user, get_current_tenant
-from app.schemas import InvitationCreate, InvitationResponse, InvitationAccept, UserResponse, Token
+from app.core.dependencies import (
+    get_current_user,
+    get_current_tenant,
+    get_invitation_service,
+    get_auth_service,
+)
+from app.schemas import (
+    InvitationCreate,
+    InvitationResponse,
+    InvitationAccept,
+    Token,
+)
 from app.services import InvitationService, AuthService
 from app.models import User, Tenant
 
@@ -17,9 +27,9 @@ async def create_invitation(
     invitation_data: InvitationCreate,
     current_user: User = Depends(get_current_user),
     current_tenant: Tenant = Depends(get_current_tenant),
-    session: AsyncSession = Depends(get_session),
+    invitation_service: InvitationService = Depends(get_invitation_service),
 ):
-    invitation_service = InvitationService(session)
+    """Create a new invitation"""
     return await invitation_service.create_invitation(
         current_tenant.id,
         invitation_data,
@@ -31,21 +41,25 @@ async def create_invitation(
 async def list_invitations(
     current_user: User = Depends(get_current_user),
     current_tenant: Tenant = Depends(get_current_tenant),
-    session: AsyncSession = Depends(get_session),
+    invitation_service: InvitationService = Depends(get_invitation_service),
 ):
-    invitation_service = InvitationService(session)
-    return await invitation_service.list_invitations(current_tenant.id)
+    """List all invitations for current tenant"""
+    return await invitation_service.list_invitations(
+        current_tenant.id,
+        current_user_id=current_user.id,
+    )
 
 
 @router.post("/accept", response_model=Token)
 async def accept_invitation(
     accept_data: InvitationAccept,
-    session: AsyncSession = Depends(get_session),
+    invitation_service: InvitationService = Depends(get_invitation_service),
+    auth_service: AuthService = Depends(get_auth_service),
 ):
-    invitation_service = InvitationService(session)
+    """Accept an invitation and create/activate user account"""
     user = await invitation_service.accept_invitation(accept_data)
 
-    auth_service = AuthService(session)
+    # Get user's tenants and create tokens
     tenant_ids = await auth_service.get_user_tenants(user.id)
     tenant_id = tenant_ids[0] if tenant_ids else None
 
@@ -56,7 +70,10 @@ async def accept_invitation(
 async def cancel_invitation(
     invitation_id: UUID,
     current_user: User = Depends(get_current_user),
-    session: AsyncSession = Depends(get_session),
+    invitation_service: InvitationService = Depends(get_invitation_service),
 ):
-    invitation_service = InvitationService(session)
-    await invitation_service.cancel_invitation(invitation_id)
+    """Cancel an invitation"""
+    await invitation_service.cancel_invitation(
+        invitation_id,
+        current_user_id=current_user.id,
+    )

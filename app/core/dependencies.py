@@ -1,15 +1,24 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 from typing import Optional, Annotated
 from uuid import UUID
 from app.core.database import get_session
-from app.core.security import decode_token, decode_access_token
+from app.core.security import decode_access_token
 from app.services import AdvancedPermissionService
 from app.models import User, Tenant
-from app.middleware import get_current_tenant_id, get_current_user_id, is_superadmin
-from jose import JWTError
+from app.services import (
+    UserService,
+    TenantService,
+    RoleService,
+    PermissionService,
+    FileService,
+    InvitationService,
+    AuditService,
+    NotificationService,
+    AuthService,
+    AdvancedPermissionService,
+)
 
 
 security = HTTPBearer()
@@ -153,3 +162,88 @@ async def require_tenant(
             detail="Tenant context required. Please switch to a tenant first.",
         )
     return current_tenant
+
+
+# Service Factory Functions with DI
+def get_audit_service(
+    session: AsyncSession = Depends(get_session),
+) -> AuditService:
+    """Get AuditService instance"""
+    return AuditService(session)
+
+
+def get_notification_service(
+    session: AsyncSession = Depends(get_session),
+) -> NotificationService:
+    """Get NotificationService instance"""
+    return NotificationService(session)
+
+
+def get_user_service(
+    session: AsyncSession = Depends(get_session),
+    audit_service: AuditService = Depends(get_audit_service),
+    notification_service: NotificationService = Depends(get_notification_service),
+) -> UserService:
+    """Get UserService instance with dependencies"""
+    return UserService(session, audit_service, notification_service)
+
+
+def get_tenant_service(
+    session: AsyncSession = Depends(get_session),
+    audit_service: AuditService = Depends(get_audit_service),
+    notification_service: NotificationService = Depends(get_notification_service),
+) -> TenantService:
+    """Get TenantService instance with dependencies"""
+    return TenantService(session, audit_service, notification_service)
+
+
+def get_role_service(
+    session: AsyncSession = Depends(get_session),
+    audit_service: AuditService = Depends(get_audit_service),
+    notification_service: NotificationService = Depends(get_notification_service),
+) -> RoleService:
+    """Get RoleService instance with dependencies"""
+    return RoleService(session, audit_service, notification_service)
+
+
+def get_permission_service(
+    session: AsyncSession = Depends(get_session),
+    audit_service: AuditService = Depends(get_audit_service),
+) -> PermissionService:
+    """Get PermissionService instance with dependencies"""
+    return PermissionService(session, audit_service)
+
+
+def get_file_service(
+    session: AsyncSession = Depends(get_session),
+    audit_service: AuditService = Depends(get_audit_service),
+    notification_service: NotificationService = Depends(get_notification_service),
+) -> FileService:
+    """Get FileService instance with dependencies"""
+    return FileService(session, audit_service, notification_service)
+
+
+def get_invitation_service(
+    session: AsyncSession = Depends(get_session),
+    audit_service: AuditService = Depends(get_audit_service),
+    notification_service: NotificationService = Depends(get_notification_service),
+) -> InvitationService:
+    """Get InvitationService instance with dependencies"""
+    return InvitationService(session, audit_service, notification_service)
+
+
+def get_auth_service(
+    session: AsyncSession = Depends(get_session),
+    audit_service: AuditService = Depends(get_audit_service),
+    notification_service: NotificationService = Depends(get_notification_service),
+) -> AuthService:
+    """Get AuthService instance with dependencies"""
+    return AuthService(session, audit_service, notification_service)
+
+
+def get_advanced_permission_service(
+    session: AsyncSession = Depends(get_session),
+    audit_service: AuditService = Depends(get_audit_service),
+) -> AdvancedPermissionService:
+    """Get AdvancedPermissionService instance with dependencies"""
+    return AdvancedPermissionService(session, audit_service)

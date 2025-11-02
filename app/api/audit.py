@@ -4,7 +4,12 @@ from typing import List, Optional
 from uuid import UUID
 from datetime import datetime
 from app.core.database import get_session
-from app.core.dependencies import get_current_user, get_current_tenant, require_superadmin
+from app.core.dependencies import (
+    get_current_user,
+    get_current_tenant,
+    require_superadmin,
+    get_audit_service,
+)
 from app.schemas import AuditLogResponse
 from app.services import AuditService
 from app.models import User, Tenant
@@ -25,10 +30,9 @@ async def get_audit_logs(
     limit: int = Query(100, ge=1, le=1000),
     current_user: User = Depends(get_current_user),
     current_tenant: Tenant = Depends(get_current_tenant),
-    session: AsyncSession = Depends(get_session),
+    audit_service: AuditService = Depends(get_audit_service),
 ):
-    audit_service = AuditService(session)
-
+    """Get audit logs for current tenant"""
     if current_tenant:
         return await audit_service.get_logs(
             tenant_id=current_tenant.id,
@@ -57,9 +61,9 @@ async def get_all_audit_logs(
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     current_user: User = Depends(require_superadmin),
-    session: AsyncSession = Depends(get_session),
+    audit_service: AuditService = Depends(get_audit_service),
 ):
-    audit_service = AuditService(session)
+    """Get all audit logs across all tenants (superadmin only)"""
     return await audit_service.get_logs(
         tenant_id=tenant_id,
         user_id=user_id,
@@ -83,11 +87,9 @@ async def get_audit_log_count(
     end_date: Optional[datetime] = Query(None),
     current_user: User = Depends(get_current_user),
     current_tenant: Tenant = Depends(get_current_tenant),
-    session: AsyncSession = Depends(get_session),
+    audit_service: AuditService = Depends(get_audit_service),
 ):
     """Get total count of audit logs"""
-    audit_service = AuditService(session)
-
     if current_tenant:
         count = await audit_service.get_log_count(
             tenant_id=current_tenant.id,
@@ -108,13 +110,12 @@ async def get_audit_log_stats(
     days: int = Query(7, ge=1, le=90),
     current_user: User = Depends(get_current_user),
     current_tenant: Tenant = Depends(get_current_tenant),
-    session: AsyncSession = Depends(get_session),
+    audit_service: AuditService = Depends(get_audit_service),
 ):
     """Get audit log statistics for dashboard"""
     if not current_tenant:
         return {"error": "No tenant selected"}
 
-    audit_service = AuditService(session)
     return await audit_service.get_log_stats(
         tenant_id=current_tenant.id,
         days=days,

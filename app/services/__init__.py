@@ -1,3 +1,4 @@
+from .base_service import BaseService
 from .auth_service import AuthService
 from .tenant_service import TenantService
 from .permission_service import PermissionService
@@ -13,6 +14,7 @@ from .notification_service import NotificationService
 
 
 __all__ = [
+    "BaseService",
     "AuthService",
     "TenantService",
     "PermissionService",
