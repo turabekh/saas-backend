@@ -12,6 +12,7 @@ from .invitation import Invitation
 from .file import File
 from .permission_context import PermissionContext
 from .password_reset import PasswordReset
+from .notification import Notification, NotificationPreference
 
 
 __all__ = [
@@ -30,4 +31,6 @@ __all__ = [
     "File",
     "PermissionContext",
     "PasswordReset",
+    "Notification",
+    "NotificationPreference",
 ]

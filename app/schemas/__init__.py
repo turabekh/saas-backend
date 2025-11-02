@@ -21,6 +21,14 @@ from .permission import (
     ResourcePermissionCheck,
     PermissionContextResponse,
 )
+from .notification import (
+    NotificationCreate,
+    NotificationResponse,
+    NotificationMarkRead,
+    NotificationPreferenceUpdate,
+    NotificationPreferenceResponse,
+)
+
 from .audit import AuditLogResponse
 from .invitation import InvitationCreate, InvitationResponse, InvitationAccept
 from .file import FileUploadResponse, FileListResponse
@@ -61,4 +69,9 @@ __all__ = [
     "UsernameUpdate",
     "TenantSettings",
     "TenantStats",
+    "NotificationCreate",
+    "NotificationResponse",
+    "NotificationMarkRead",
+    "NotificationPreferenceUpdate",
+    "NotificationPreferenceResponse",
 ]
