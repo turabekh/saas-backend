@@ -61,7 +61,7 @@ async def switch_tenant(
     session: AsyncSession = Depends(get_session),
 ):
     auth_service = AuthService(session)
-    return await auth_service.switch_tenant(current_user.id, tenant_switch.tenant_id)
+    return await auth_service.switch_tenant(current_user, tenant_switch.tenant_id)
 
 
 @router.get("/me", response_model=UserResponse)

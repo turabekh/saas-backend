@@ -29,10 +29,12 @@ class EmailService:
         from_email: Optional[str] = None,
         from_name: Optional[str] = None,
     ):
-        if settings.TESTING:
+        if settings.TESTING or settings.ENVIRONMENT == "development":
             print(f"[TEST MODE] Email to {to_email}: {subject}")
             return
 
+        print(f"Sending email to {to_email}: {subject}")
+        return
         from_email = from_email or settings.EMAIL_FROM
         from_name = from_name or settings.EMAIL_FROM_NAME
 

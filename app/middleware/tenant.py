@@ -1,6 +1,5 @@
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from fastapi import HTTPException, status
 from typing import Optional
 from uuid import UUID
 from contextvars import ContextVar
@@ -37,12 +36,22 @@ class TenantMiddleware(BaseHTTPMiddleware):
             token = auth_header.split(" ")[1]
             try:
                 payload = decode_token(token)
-                user_id = UUID(payload.get("user_id")) if payload.get("user_id") else None
-                tenant_id = UUID(payload.get("tenant_id")) if payload.get("tenant_id") else None
-                superadmin = payload.get("is_superadmin", False)
-            except (JWTError, ValueError):
+
+                # Check if payload is not None before accessing it
+                if payload:
+                    user_id = UUID(payload.get("user_id")) if payload.get("user_id") else None
+                    tenant_id = UUID(payload.get("tenant_id")) if payload.get("tenant_id") else None
+                    superadmin = payload.get("is_superadmin", False)
+                else:
+                    # Token is invalid or expired
+                    pass
+
+            except (JWTError, ValueError, AttributeError) as e:
+                # Token decode failed or invalid UUID
+                print(f"Token validation error in middleware: {e}")
                 pass
 
+        # Set context variables
         tenant_context.set(tenant_id)
         user_context.set(user_id)
         is_superadmin_context.set(superadmin)

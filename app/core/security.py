@@ -36,6 +36,25 @@ def create_refresh_token(data: Dict[str, Any]) -> str:
     return encoded_jwt
 
 
-def decode_token(token: str) -> Dict[str, Any]:
-    payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
-    return payload
+def decode_token(token: str) -> Optional[Dict[str, Any]]:
+    """
+    Decode a JWT token and return the payload.
+    Returns None if token is invalid or expired.
+    """
+    try:
+        payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
+        return payload
+    except jwt.ExpiredSignatureError:
+        print("Token has expired")
+        return None
+    except jwt.JWTError as e:
+        print(f"Token decode error: {e}")
+        return None
+    except Exception as e:
+        print(f"Unexpected token decode error: {e}")
+        return None
+
+
+def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
+    """Alias for decode_token for compatibility"""
+    return decode_token(token)

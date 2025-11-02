@@ -6,5 +6,5 @@ router = APIRouter(tags=["WebSocket"])
 
 
 @router.websocket("/ws")
-async def websocket_route(websocket: WebSocket, token: str = None):
-    await websocket_endpoint(websocket, token)
+async def websocket_route(websocket: WebSocket):
+    await websocket_endpoint(websocket)

@@ -94,17 +94,17 @@ class AuthService:
             refresh_token=refresh_token,
         )
 
-    async def switch_tenant(self, user_id: UUID, tenant_id: UUID) -> Token:
+    async def switch_tenant(self, user: User, tenant_id: UUID) -> Token:
         result = await self.session.execute(
             select(UserTenant).where(
-                UserTenant.user_id == user_id,
+                UserTenant.user_id == user.id,
                 UserTenant.tenant_id == tenant_id,
                 UserTenant.is_active == True,
             )
         )
         user_tenant = result.scalar_one_or_none()
 
-        if not user_tenant:
+        if not user_tenant and not user.is_superadmin:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="User does not have access to this tenant",
@@ -119,7 +119,7 @@ class AuthService:
                 detail="Tenant is not available",
             )
 
-        result = await self.session.execute(select(User).where(User.id == user_id))
+        result = await self.session.execute(select(User).where(User.id == user.id))
         user = result.scalar_one_or_none()
 
         return await self.create_tokens(user, tenant_id)
