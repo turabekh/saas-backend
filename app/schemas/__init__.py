@@ -11,7 +11,7 @@ from .auth import (
     UsernameUpdate,
 )
 from .user import UserCreate, UserUpdate, UserResponse, UserWithTenants
-from .tenant import TenantCreate, TenantUpdate, TenantResponse
+from .tenant import TenantCreate, TenantUpdate, TenantResponse, TenantSettings, TenantStats
 from .role import RoleCreate, RoleUpdate, RoleResponse, RoleWithPermissions
 from .permission import (
     PermissionCreate,
@@ -59,4 +59,6 @@ __all__ = [
     "PasswordChange",
     "EmailUpdate",
     "UsernameUpdate",
+    "TenantSettings",
+    "TenantStats",
 ]
